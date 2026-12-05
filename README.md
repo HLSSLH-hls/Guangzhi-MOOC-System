@@ -4,6 +4,31 @@
 
 广知MOOC系统是一个面向中小型教育机构与个人教学者的在线课程平台。系统同时吸收 **xMOOC** 的结构化课程组织方式与 **cMOOC** 的社区化互动理念，支持管理员、教学者、学习者三类角色，覆盖课程创建、章节编排、课件管理、审核发布、课程学习、互动反馈与数据可视化等完整流程。
 
+## 界面预览
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/course-square.png" alt="课程广场"><br><sub>课程广场：搜索、分类/版本筛选与排序</sub></td>
+    <td width="50%"><img src="docs/screenshots/learner-course.png" alt="学习者课程页"><br><sub>学习者课程页：点赞、收藏与评分</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/course-chapter-edit.png" alt="章节编辑"><br><sub>教学者：课程章节结构编辑</sub></td>
+    <td><img src="docs/screenshots/chapter-import.png" alt="章节导入"><br><sub>从 PDF / Markdown 目录导入章节结构</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/courseware-edit.png" alt="课件编辑"><br><sub>富文本课件编辑</sub></td>
+    <td><img src="docs/screenshots/course-review.png" alt="课程审核"><br><sub>管理员：课程审核与发布</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/teacher-dashboard.png" alt="教学者看板"><br><sub>教学者个人数据看板</sub></td>
+    <td><img src="docs/screenshots/course-dashboard.png" alt="课程看板"><br><sub>单课程数据看板：评分与课件分布</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/platform-dashboard.png" alt="平台看板"><br><sub>平台数据看板：课程分类权重</sub></td>
+    <td><img src="docs/screenshots/course-package.png" alt="课程包下载"><br><sub>课程包导出，支持离线使用</sub></td>
+  </tr>
+</table>
+
 ## 功能特性
 
 ### 学习者
@@ -82,6 +107,7 @@
 │   ├── SQL语句（仅展示表结构，非表数据）/
 │   └── coursemag.sql             # 建库建表脚本
 └── docs/
+    ├── screenshots/              # 界面截图
     ├── 毕业论文-基于Springboot的广知MOOC系统.docx
     └── 广知MOOC系统软件说明书.docx
 ```
