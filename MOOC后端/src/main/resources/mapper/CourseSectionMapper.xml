@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.coursemgnsystem.dao.CourseSectionDao">
+
+    <resultMap id="CourseSectionMap" type="CourseSection">
+        <result property="section_id" column="id"/>
+        <result property="courseId" column="course_version_id"/>
+        <result property="chapterLevel1" column="chapter_level1"/>
+        <result property="chapterLevel2" column="chapter_level2"/>
+        <result property="chapterLevel3" column="chapter_level3"/>
+        <result property="chapterLevel4" column="chapter_level4"/>
+        <result property="coursewareId" column="courseware_id"/>
+        <result property="title" column="title"/>
+        <result property="isCourseware" column="is_courseware"/>
+        <result property="at_level" column="at_level"/>
+
+
+
+    </resultMap>
+    <!-- 根据 course_version_id 查询所有章节 -->
+    <select id="selectByCourseVersionId" resultMap="CourseSectionMap">
+        SELECT
+            id,
+            course_version_id,
+            chapter_level1,
+            chapter_level2,
+            chapter_level3,
+            chapter_level4,
+            is_courseware,
+            title,
+            courseware_id,
+            at_level
+        FROM courseware_index
+        WHERE course_version_id = #{courseVersionId}
+        ORDER BY chapter_level1, chapter_level2, chapter_level3, chapter_level4
+    </select>
+
+    <select id="selectChildrenNodes" resultMap="CourseSectionMap">
+        SELECT *
+        FROM courseware_index
+        WHERE course_version_id = #{courseVersionId}
+          AND
+            <choose>
+                <when test="pos == 2">
+                    chapter_level1 = #{level1}
+                </when>
+                <when test="pos == 3">
+                    chapter_level1 = #{level1} AND
+                    chapter_level2 = #{level2}
+                </when>
+                <when test="pos == 4">
+                    chapter_level1 = #{level1} AND
+                    chapter_level2 = #{level2} AND
+                    chapter_level3 = #{level3}
+                </when>
+           </choose>
+          AND courseware_id IS NOT NULL
+          AND courseware_id != 0
+    </select>
+
+    <update id="updateChapterLevelsForAdd">
+        UPDATE courseware_index SET
+            <choose>
+            <when test="pos == 1">
+                chapter_level1 = chapter_level1 + 1
+            </when>
+            <when test="pos == 2">
+                chapter_level2 = chapter_level2 + 1
+            </when>
+            <when test="pos == 3">
+                chapter_level3 = chapter_level3 + 1
+            </when>
+            <when test="pos == 4">
+                chapter_level4 = chapter_level4 + 1
+            </when>
+            </choose>
+            WHERE course_version_id = #{courseVersionId}
+            <if test="pos == 2">
+                AND chapter_level1 = #{level1}
+            </if>
+            <if test="pos == 3">
+                AND chapter_level1 = #{level1}
+                AND chapter_level2 = #{level2}
+            </if>
+            <if test="pos == 4">
+                AND chapter_level1 = #{level1}
+                AND chapter_level2 = #{level2}
+                AND chapter_level3 = #{level3}
+            </if>
+                AND
+            <choose>
+            <when test="pos == 1">
+                chapter_level1 >= #{level1}
+            </when>
+            <when test="pos == 2">
+                chapter_level2 >= #{level2}
+            </when>
+            <when test="pos == 3">
+                chapter_level3 >= #{level3}
+            </when>
+            <when test="pos == 4">
+                chapter_level4 >= #{level4}
+            </when>
+            </choose>
+    </update>
+
+
+    <update id="updateChapterLevelsForDelete">
+        UPDATE courseware_index SET
+        <choose>
+            <when test="pos == 1">
+                chapter_level1 = chapter_level1 - 1
+            </when>
+            <when test="pos == 2">
+                chapter_level2 = chapter_level2 - 1
+            </when>
+            <when test="pos == 3">
+                chapter_level3 = chapter_level3 - 1
+            </when>
+            <when test="pos == 4">
+                chapter_level4 = chapter_level4 - 1
+            </when>
+        </choose>
+        WHERE course_version_id = #{courseVersionId}
+        <if test="pos == 2">
+            AND chapter_level1 = #{level1}
+        </if>
+        <if test="pos == 3">
+            AND chapter_level2 = #{level2}
+        </if>
+        <if test="pos == 4">
+            AND chapter_level3 = #{level3}
+        </if>
+        AND
+        <choose>
+            <when test="pos == 1">
+                chapter_level1 > #{level1}
+            </when>
+            <when test="pos == 2">
+                chapter_level2 > #{level2}
+            </when>
+            <when test="pos == 3">
+                chapter_level3 > #{level3}
+            </when>
+            <when test="pos == 4">
+                chapter_level4 > #{level4}
+            </when>
+        </choose>
+    </update>
+
+    <update id="updateByCourseSectionMapSelective" parameterType="CourseSection">
+        UPDATE courseware_index
+        <set>
+            <if test="courseId != null"> course_version_id = #{courseId}, </if>
+            <if test="chapterLevel1 != null"> chapter_level1 = #{chapterLevel1}, </if>
+            <if test="chapterLevel2 != null"> chapter_level2 = #{chapterLevel2}, </if>
+            <if test="chapterLevel3 != null"> chapter_level3 = #{chapterLevel3}, </if>
+            <if test="chapterLevel4 != null"> chapter_level4 = #{chapterLevel4}, </if>
+            <if test="coursewareId != null and coursewareId != 0"> courseware_id = #{coursewareId}, </if>
+            <if test="title != null"> title = #{title}, </if>
+            <if test="isCourseware != null"> is_courseware = #{isCourseware}, </if>
+            <if test="at_level != null and at_level != 0"> at_level = #{at_level}, </if>
+        </set>
+        WHERE id = #{section_id}
+
+    </update>
+
+
+    <delete id="deleteChapterAndChildren">
+        DELETE FROM courseware_index
+        WHERE course_version_id = #{courseVersionId}
+        <if test="pos != 0">
+            AND
+        </if>
+
+        <choose>
+            <!-- 删除 level 1 的节点及其子节点 -->
+            <when test="pos == 1">
+                chapter_level1 = #{level1}
+            </when>
+            <!-- 删除 level 2 的节点及其子节点 -->
+            <when test="pos == 2">
+                chapter_level1 = #{level1}
+                AND chapter_level2 = #{level2}
+            </when>
+            <!-- 删除 level 3 的节点及其子节点 -->
+            <when test="pos == 3">
+                chapter_level1 = #{level1}
+                AND chapter_level2 = #{level2}
+                AND chapter_level3 = #{level3}
+            </when>
+            <!-- 删除 level 4 的节点（无子节点） -->
+            <when test="pos == 4">
+                chapter_level1 = #{level1}
+                AND chapter_level2 = #{level2}
+                AND chapter_level3 = #{level3}
+                AND chapter_level4 = #{level4}
+            </when>
+        </choose>
+    </delete>
+
+</mapper>

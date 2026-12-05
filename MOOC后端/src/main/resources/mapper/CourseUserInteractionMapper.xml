@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.coursemgnsystem.dao.CourseUserInteractionDao">
+
+    <select id="selectByUserAndCourse" resultType="com.coursemgnsystem.entity.userInteraction.UserCourseRelationship">
+        SELECT * FROM usercourserelationship
+        WHERE UserID = #{userId} AND CourseVersionID = #{courseVersionId}
+    </select>
+
+
+    <insert id="upsertUserCourseRelationship">
+        INSERT INTO UserCourseRelationship (
+            UserID,
+            CourseVersionID,
+            CreateStatus,
+            CollectStatus,
+            LikeStatus,
+            Viewed,
+            RateStatus,
+            RateScore,
+            CommentStatus
+        )
+        VALUES (
+                   #{userId},
+                   #{courseVersionId},
+                   #{relationship.createStatus},
+                   #{relationship.collectStatus},
+                   #{relationship.likeStatus},
+                   #{relationship.viewed},
+                   #{relationship.rateStatus},
+                   #{relationship.rateScore},
+                   #{relationship.commentStatus}
+               )
+            ON DUPLICATE KEY UPDATE
+                                 CreateStatus = VALUES(CreateStatus),
+                                 CollectStatus = VALUES(CollectStatus),
+                                 LikeStatus = VALUES(LikeStatus),
+                                 Viewed = VALUES(Viewed),
+                                 RateStatus = VALUES(RateStatus),
+                                 RateScore = VALUES(RateScore),
+                                 CommentStatus = VALUES(CommentStatus)
+    </insert>
+
+</mapper>

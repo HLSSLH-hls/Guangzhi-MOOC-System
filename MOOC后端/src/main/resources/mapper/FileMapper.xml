@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.coursemgnsystem.dao.FileDao">
+    <select id="selectByFileIds" parameterType="list" resultType="com.coursemgnsystem.entity.filesystem.Files">
+        SELECT * FROM files
+        WHERE FileID IN
+        <foreach item="id" collection="fileIds" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+</mapper>
+
+

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.coursemgnsystem.dao.StatsDao">
+    <select id="getAdminSummaryStats" resultType="map">
+        SELECT
+                (SELECT COUNT(*) FROM courses_version WHERE IsDeleted = 0) AS totalCourses,
+                (SELECT COUNT(*) FROM users WHERE IsActive = 1 and UserType != 'Manager') AS totalUsers
+    </select>
+
+    <select id="getTeacherSummaryStats" resultType="map">
+        WITH TeacherCourses AS (
+            SELECT cv.CourseVersionID
+            FROM courses_version cv
+                     JOIN UserCourseRelationship ucr ON ucr.CourseVersionID = cv.CourseVersionID
+            WHERE ucr.UserID = #{userId}
+              AND ucr.CreateStatus = 1
+              AND cv.Published_Status = 'PUBLISHED'
+              AND cv.IsDeleted = 0
+        )
+        SELECT
+                (SELECT COUNT(*) FROM TeacherCourses) AS publishedCourses,
+                (SELECT COUNT(*) FROM UserCourseRelationship WHERE CourseVersionID IN (SELECT CourseVersionID FROM TeacherCourses) AND LikeStatus = 1) AS totalLikes,
+                (SELECT COUNT(*) FROM UserCourseRelationship WHERE CourseVersionID IN (SELECT CourseVersionID FROM TeacherCourses) AND CollectStatus= 1) AS totalFavorites,
+                (SELECT COUNT(*) FROM UserCourseRelationship WHERE CourseVersionID IN (SELECT CourseVersionID FROM TeacherCourses) AND RateStatus = 1) AS totalRatings,
+                (SELECT ROUND(AVG(ucr2.RateScore), 2)
+                 FROM (
+                          SELECT cv.CourseVersionID
+                          FROM courses_version cv
+                                   JOIN UserCourseRelationship ucr1 ON ucr1.CourseVersionID = cv.CourseVersionID
+                          WHERE ucr1.UserID = #{userId}
+                            AND ucr1.CreateStatus = 1
+                            AND cv.Published_Status = 'PUBLISHED'
+                            AND cv.IsDeleted = 0
+                      ) AS teacherCourses
+                          JOIN UserCourseRelationship ucr2 ON ucr2.CourseVersionID = teacherCourses.CourseVersionID
+                 WHERE ucr2.RateStatus = 1 AND ucr2.RateScore IS NOT NULL
+                ) AS avgRatings,
+                (SELECT COUNT(*) FROM UserCourseRelationship WHERE CourseVersionID IN (SELECT CourseVersionID FROM TeacherCourses) AND Viewed = 1) AS totalViews
+    </select>
+
+    <select id="getLearnerSummaryStats" resultType="map">
+        SELECT
+            (SELECT COUNT(*) FROM UserCourseRelationship WHERE UserID = #{userId} AND LikeStatus = 1) AS totalLikes,
+            (SELECT COUNT(*) FROM UserCourseRelationship WHERE UserID = #{userId} AND CollectStatus= 1) AS totalFavorites,
+            (SELECT COUNT(*) FROM UserCourseRelationship WHERE UserID = #{userId} AND Viewed = 1) AS totalViews,
+            (SELECT COUNT(*) FROM UserCourseRelationship WHERE UserID = #{userId} AND RateStatus = 1) AS totalRatings
+    </select>
+
+</mapper>

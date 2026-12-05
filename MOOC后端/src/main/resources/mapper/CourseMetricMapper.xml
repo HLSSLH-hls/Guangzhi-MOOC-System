@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.coursemgnsystem.dao.courseMetricsdao">
+
+
+
+<select id="selectTopLikedCoursesByUser" resultType="com.coursemgnsystem.dtos.CourseMetricDTO">
+    SELECT
+    CONCAT(cv.CourseName, '（第', cv.VersionNumber, '版）') AS courseName,
+    COUNT(CASE WHEN ucr2.LikeStatus = 1 THEN 1 END) AS value
+    FROM
+    UserCourseRelationship ucr1 -- 创建者记录
+    JOIN courses_version cv ON ucr1.CourseVersionID = cv.CourseVersionID
+    LEFT JOIN UserCourseRelationship ucr2 ON ucr2.CourseVersionID = ucr1.CourseVersionID
+    <where>
+        <if test = "userType == 'Teacher'">
+            AND ucr1.CreateStatus = 1
+        </if>
+        <if test = "userType == 'Learner'">
+            AND ucr1.LikeStatus = 1
+        </if>
+        AND ucr1.UserID = #{userId}
+        AND cv.IsDeleted = 0
+    </where>
+    GROUP BY
+        cv.CourseVersionID
+    ORDER BY
+    value DESC
+    LIMIT 10
+
+</select>
+    <select id="selectTopFavoritedCoursesByUser" resultType="com.coursemgnsystem.dtos.CourseMetricDTO">
+        SELECT
+        CONCAT(cv.CourseName, '（第', cv.VersionNumber, '版）') AS courseName,
+        COUNT(CASE WHEN ucr2.CollectStatus = 1 THEN 1 END) AS value
+        FROM
+        UserCourseRelationship ucr1
+        JOIN courses_version cv ON ucr1.CourseVersionID = cv.CourseVersionID
+        LEFT JOIN UserCourseRelationship ucr2 ON ucr2.CourseVersionID = ucr1.CourseVersionID
+        <where>
+            <if test = "userType == 'Teacher'">
+                ucr1.CreateStatus = 1
+            </if>
+            <if test = "userType == 'Learner'">
+                ucr1.LikeStatus = 1
+            </if>
+            AND ucr1.UserID = #{userId}
+            AND cv.IsDeleted = 0
+        </where>
+        GROUP BY
+        cv.CourseVersionID
+        ORDER BY
+        value DESC
+        LIMIT 10
+    </select>
+    <select id="selectTopRatedCoursesByUser" resultType="com.coursemgnsystem.dtos.CourseMetricDTO">
+        SELECT
+        CONCAT(cv.CourseName, '（第', cv.VersionNumber, '版）') AS courseName,
+        ROUND(AVG(CASE WHEN ucr2.RateStatus = 1 THEN ucr2.RateScore END), 2) AS value
+        FROM
+        UserCourseRelationship ucr1
+        JOIN courses_version cv ON ucr1.CourseVersionID = cv.CourseVersionID
+        LEFT JOIN UserCourseRelationship ucr2 ON ucr2.CourseVersionID = ucr1.CourseVersionID
+        <where>
+            <if test = "userType == 'Teacher'">
+                ucr1.CreateStatus = 1
+            </if>
+            <if test = "userType == 'Learner'">
+                ucr1.LikeStatus = 1
+            </if>
+            AND ucr1.UserID = #{userId}
+            AND cv.IsDeleted = 0
+        </where>
+        GROUP BY
+        cv.CourseVersionID
+        HAVING
+        COUNT(CASE WHEN ucr2.RateStatus = 1 THEN 1 END) > 0
+        ORDER BY
+        value DESC
+        LIMIT 10
+    </select>
+
+    <select id="selectTopViewedCoursesByUser" resultType="com.coursemgnsystem.dtos.CourseMetricDTO">
+        SELECT
+        CONCAT(cv.CourseName, '（第', cv.VersionNumber, '版）') AS courseName,
+        COUNT(CASE WHEN ucr2.Viewed = 1 THEN 1 END) AS value
+        FROM
+        UserCourseRelationship ucr1
+        JOIN courses_version cv ON ucr1.CourseVersionID = cv.CourseVersionID
+        LEFT JOIN UserCourseRelationship ucr2 ON ucr2.CourseVersionID = ucr1.CourseVersionID
+        <where>
+            <if test = "userType == 'Teacher'">
+                ucr1.CreateStatus = 1
+            </if>
+            <if test = "userType == 'Learner'">
+                ucr1.LikeStatus = 1
+            </if>
+            AND ucr1.UserID = #{userId}
+            AND cv.IsDeleted = 0
+        </where>
+        GROUP BY
+        cv.CourseVersionID
+        ORDER BY
+        value DESC
+        LIMIT 10
+    </select>
+
+    <select id="getCoursewareCreateStatsByDay" resultType="map">
+        SELECT
+            DATE(created_at) AS create_date,
+            COUNT(*) AS courseware_count
+        FROM
+            courseware
+        WHERE
+            courseware.id IN (
+            SELECT courseware_id
+            FROM courseware_index
+            WHERE course_version_id = #{courseVersionId} and is_courseware = true
+            )
+        GROUP BY
+            DATE(created_at)
+        ORDER BY
+            create_date ASC
+    </select>
+
+    <select id="getCoursewareTypeDistribution" resultType="map">
+        SELECT
+            type,
+            COUNT(*) AS count
+        FROM
+            courseware
+        WHERE
+            id IN (
+            SELECT courseware_id
+            FROM courseware_index
+            WHERE course_version_id = #{courseVersionId} and is_courseware = true
+            )
+        GROUP BY
+            type
+    </select>
+
+    <select id="getCourseRatingDistribution" resultType="map">
+        SELECT
+            RateScore AS rating,
+            COUNT(*) AS count
+        FROM
+            UserCourseRelationship
+        WHERE
+            CourseVersionID = #{courseVersionId}
+          AND RateStatus = 1
+          AND RateScore BETWEEN 1 AND 5
+        GROUP BY
+            RateScore
+        ORDER BY
+            RateScore
+    </select>
+
+
+    <!-- 查询一级分类及课程总数 -->
+    <select id="selectParentCategoriesWithCourseCount" resultType="map">
+        SELECT
+            sc1.SubjectCategoryID AS ParentCategoryID,
+            sc1.CategoryName AS ParentCategoryName,
+            IFNULL(SUM(sub_count.CourseCount), 0) AS ParentCourseCount
+        FROM subjectcategory sc1
+                 LEFT JOIN (
+            SELECT
+                sc2.SubjectCategoryID,
+                sc2.CategoryName,
+                sc2.ParentCategoryID,
+                COUNT(cv.CourseVersionID) AS CourseCount
+            FROM subjectcategory sc2
+                     LEFT JOIN courses_version cv ON cv.SubjectCategoryID = sc2.SubjectCategoryID
+                AND cv.IsDeleted = 0 AND cv.Published_Status = 'PUBLISHED'
+            WHERE sc2.ParentCategoryID IS NOT NULL
+            GROUP BY sc2.SubjectCategoryID, sc2.CategoryName, sc2.ParentCategoryID
+        ) sub_count ON sub_count.ParentCategoryID = sc1.SubjectCategoryID
+        WHERE sc1.ParentCategoryID IS NULL
+        GROUP BY sc1.SubjectCategoryID, sc1.CategoryName
+        ORDER BY ParentCourseCount DESC
+    </select>
+
+    <!-- 查询二级分类及课程数 -->
+    <select id="selectChildCategoriesWithCourseCount" resultType="map">
+        SELECT
+            sc.SubjectCategoryID,
+            sc.CategoryName,
+            sc.ParentCategoryID,
+            COUNT(cv.CourseVersionID) AS CourseCount
+        FROM subjectcategory sc
+                 LEFT JOIN courses_version cv ON cv.SubjectCategoryID = sc.SubjectCategoryID
+            AND cv.IsDeleted = 0 AND cv.Published_Status = 'PUBLISHED'
+        WHERE sc.ParentCategoryID IS NOT NULL
+        GROUP BY sc.SubjectCategoryID, sc.CategoryName, sc.ParentCategoryID
+        ORDER BY CourseCount DESC
+    </select>
+</mapper>

@@ -1,0 +1,380 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.coursemgnsystem.dao.CoursesVersionDao">
+
+    <resultMap id="publishStatusResultMap" type="com.coursemgnsystem.entity.course.CoursesVersion">
+        <id property="courseVersionId" column="CourseVersionID" />
+        <result property="courseId" column="CourseID" />
+        <result property="versionNumber" column="VersionNumber" />
+        <result property="publishedStatus" column="Published_Status" />
+        <result property="courseName" column="CourseName" />
+        <result property="courseCode" column="CourseCode" />
+        <result property="learningObjective" column="LearningObjective" />
+        <result property="courseOverview" column="CourseOverview" />
+        <result property="subjectCategoryId" column="SubjectCategoryID" />
+        <result property="teacherUserId" column="TeacherUserID" />
+        <result property="teacherName" column="TeacherName" />
+        <result property="prerequisites" column="Prerequisites" />
+        <result property="referenceInfo" column="ReferenceInfo" />
+        <result property="coursePublishYear" column="Course_Publish_Year" />
+        <result property="createTime" column="CreateTime" />
+        <result property="lastUpdated" column="LastUpdated" />
+        <result property="coursesPictureFileId" column="CoursesPictureFileID" />
+        <result property="isdeleted" column="IsDeleted" />
+    </resultMap>
+
+    <!-- 更新学科分类代码为特定数值的课程，将其学科分类代码更新为NULL -->
+    <update id="updateSubjectCategoryCodeToNull">
+        UPDATE courses_version
+        SET SubjectCategoryID = NULL
+        WHERE SubjectCategoryID = #{subjectCategoryId}
+
+    </update>
+
+    <select id="findCoursesBySearch" resultMap="publishStatusResultMap">
+        SELECT cv.*
+        FROM courses_version cv
+        <if test="hasBehaviorFilter">
+            INNER JOIN UserCourseRelationship ucr
+            ON ucr.CourseVersionID = cv.CourseVersionId AND ucr.UserID = #{userId}
+        </if>
+        <where>
+            <!-- 课程名模糊搜索 -->
+            <if test="name != null and name != ''">
+                cv.CourseName LIKE CONCAT('%', #{name}, '%')
+                <if test="!betweenNC">OR</if>
+            </if>
+
+            <!-- 分类 -->
+            <if test="category != null and category != ''">
+                <choose>
+                    <when test="betweenNC or betweenCV">
+                        AND cv.SubjectCategoryID = #{category}
+                    </when>
+                    <otherwise>
+                        OR cv.SubjectCategoryID = #{category}
+                    </otherwise>
+                </choose>
+            </if>
+
+            <!-- 版本号 -->
+            <if test="versionNumber > 0">
+                <choose>
+                    <when test="betweenNC or betweenVC or betweenCV">
+                        AND cv.VersionNumber = #{versionNumber}
+                    </when>
+                    <otherwise>
+                        OR cv.VersionNumber = #{versionNumber}
+                    </otherwise>
+                </choose>
+            </if>
+
+            <!-- 课程代码 -->
+            <if test="coursecode != null and coursecode != ''">
+                <choose>
+                    <when test="betweenNC or betweenVC or betweenCV or betweenCP">
+                        AND cv.CourseCode = #{coursecode}
+                    </when>
+                    <otherwise>
+                        OR cv.CourseCode = #{coursecode}
+                    </otherwise>
+                </choose>
+            </if>
+
+            <!-- 发布状态 -->
+            <if test="publishstatus != null and publishstatus != ''">
+                AND cv.Published_Status = #{publishstatus}
+            </if>
+
+            <!-- 删除过滤 -->
+            <if test="userCategory != 'Manager'">
+                AND cv.IsDeleted = false
+            </if>
+
+            <!-- 用户行为筛选 -->
+            <if test="onlyCollected">
+                AND ucr.CollectStatus = 1
+            </if>
+            <if test="onlyLiked">
+                AND ucr.LikeStatus = 1
+            </if>
+            <if test="onlyViewed">
+                AND ucr.Viewed = 1
+            </if>
+            <if test="onlyCreated">
+                AND ucr.CreateStatus = 1
+            </if>
+            <if test="onlyRated">
+                AND ucr.RateStatus = 1
+            </if>
+            <if test="onlyCommented">
+                AND ucr.CommentStatus = 1
+            </if>
+        </where>
+        <if test="userCategory == 'Manager'">
+            ORDER BY
+            cv.IsDeleted ASC,
+            CASE cv.Published_Status
+            WHEN 'REVIEWING' THEN 0
+            ELSE 1
+            END
+        </if>
+        <if test="pagesize != null and offset != null">
+            LIMIT #{pagesize} OFFSET #{offset}
+        </if>
+    </select>
+
+
+    <select id="countBySelectiveCourseSearch" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM courses_version cv
+        <if test="hasBehaviorFilter">
+            INNER JOIN UserCourseRelationship ucr
+            ON ucr.CourseVersionID = cv.CourseVersionId AND ucr.UserID = #{userId}
+        </if>
+        <where>
+            <!-- 课程名模糊搜索 -->
+            <if test="name != null and name != ''">
+                cv.CourseName LIKE CONCAT('%', #{name}, '%')
+                <if test="!betweenNC">OR</if>
+            </if>
+
+            <!-- 分类 -->
+            <if test="category != null and category != ''">
+                <choose>
+                    <when test="betweenNC or betweenCV">
+                        AND cv.SubjectCategoryID = #{category}
+                    </when>
+                    <otherwise>
+                        OR cv.SubjectCategoryID = #{category}
+                    </otherwise>
+                </choose>
+            </if>
+
+            <!-- 版本号 -->
+            <if test="versionNumber > 0">
+                <choose>
+                    <when test="betweenNC or betweenVC or betweenCV">
+                        AND cv.VersionNumber = #{versionNumber}
+                    </when>
+                    <otherwise>
+                        OR cv.VersionNumber = #{versionNumber}
+                    </otherwise>
+                </choose>
+            </if>
+
+            <!-- 课程代码 -->
+            <if test="coursecode != null and coursecode != ''">
+                <choose>
+                    <when test="betweenNC or betweenVC or betweenCV or betweenCP">
+                        AND cv.CourseCode = #{coursecode}
+                    </when>
+                    <otherwise>
+                        OR cv.CourseCode = #{coursecode}
+                    </otherwise>
+                </choose>
+            </if>
+
+            <!-- 发布状态 -->
+            <if test="publishstatus != null and publishstatus != ''">
+                AND cv.Published_Status = #{publishstatus}
+            </if>
+
+            <!-- 删除过滤 -->
+            <if test="userCategory != 'Manager'">
+                AND cv.IsDeleted = false
+            </if>
+
+            <!-- 用户行为筛选 -->
+            <if test="onlyCollected">
+                AND ucr.CollectStatus = 1
+            </if>
+            <if test="onlyLiked">
+                AND ucr.LikeStatus = 1
+            </if>
+            <if test="onlyViewed">
+                AND ucr.Viewed = 1
+            </if>
+            <if test="onlyCreated">
+                AND ucr.CreateStatus = 1
+            </if>
+            <if test="onlyRated">
+                AND ucr.RateStatus = 1
+            </if>
+            <if test="onlyCommented">
+                AND ucr.CommentStatus = 1
+            </if>
+        </where>
+
+
+    </select>
+
+
+
+
+    <select id="findByCourseMainPageSearch" resultType="com.coursemgnsystem.dtos.courseResults" parameterType="com.coursemgnsystem.dtos.courseHomePageRequest">
+        SELECT
+        cv.CourseVersionID AS id,
+        cv.CourseName,
+        cv.VersionNumber,
+        cv.TeacherName,
+
+        COUNT(DISTINCT CASE WHEN ucr.LikeStatus = 1 THEN ucr.UserID END) AS likeNumber,
+        COUNT(DISTINCT CASE WHEN ucr.CollectStatus = 1 THEN ucr.UserID END) AS collectNumber,
+        COUNT(DISTINCT CASE WHEN ucr.CommentStatus = 1 THEN ucr.UserID END) as commentNumber,
+        COUNT(DISTINCT CASE WHEN ucr.Viewed = 1 THEN ucr.UserID END) as viewNumber,
+        COUNT(DISTINCT CASE WHEN ucr.RateStatus = 1 THEN ucr.UserID END) AS rateNumber,
+        AVG(CASE WHEN ucr.RateStatus = 1 THEN ucr.RateScore END) AS rateScore
+
+
+        FROM courses_version cv
+        LEFT JOIN UserCourseRelationship ucr
+        ON cv.CourseVersionID = ucr.CourseVersionID
+
+        WHERE
+        cv.Published_Status = 'PUBLISHED'
+        AND cv.IsDeleted = 0
+
+        <if test="searchName != null and searchName != ''">
+            AND cv.CourseName LIKE CONCAT('%', #{searchName}, '%')
+        </if>
+
+        <if test="category > 0">
+            AND cv.SubjectCategoryID = #{category}
+        </if>
+
+        <if test="versionNumber > 0">
+            AND cv.VersionNumber = #{versionNumber}
+        </if>
+
+        GROUP BY cv.CourseVersionID
+
+        <choose>
+            <when test="sortCode == 'HIGHEST_SCORE'">
+                ORDER BY rateScore DESC
+            </when>
+            <when test="sortCode == 'LIKE_MOST'">
+                ORDER BY likeNumber DESC
+            </when>
+            <when test="sortCode == 'MOST_COLLECTED'">
+                ORDER BY collectNumber DESC
+            </when>
+            <when test="sortCode == 'MOST_POPULAR'">
+                ORDER BY (
+                0.4 * COALESCE(AVG(CASE WHEN ucr.RateStatus = 1 THEN ucr.RateScore END), 3.5) +
+                0.3 * (
+                COUNT(DISTINCT CASE WHEN ucr.LikeStatus = 1 THEN ucr.UserID END) +
+                COUNT(DISTINCT CASE WHEN ucr.CollectStatus = 1 THEN ucr.UserID END) +
+                COUNT(DISTINCT CASE WHEN ucr.CommentStatus = 1 THEN ucr.UserID END) * 2
+                ) +
+                0.3 * LOG(1 + COALESCE(COUNT(DISTINCT CASE WHEN ucr.Viewed = 1 THEN ucr.UserID END), 0))
+                ) DESC
+            </when>
+            <when test="sortCode == 'NEWEST'">
+                ORDER BY cv.LastUpdated DESC
+            </when>
+
+        </choose>
+
+        LIMIT #{pagesize} OFFSET #{offset}
+
+    </select>
+
+
+    <select id="countByCourseMainPageSearch" resultType="java.lang.Long" parameterType="com.coursemgnsystem.dtos.courseHomePageRequest">
+        SELECT COUNT(*)
+        FROM courses_version cv
+        WHERE
+        cv.Published_Status = 'PUBLISHED'
+        AND cv.IsDeleted = 0
+
+        <if test="searchName != null and searchName != ''">
+            AND cv.CourseName LIKE CONCAT('%', #{searchName}, '%')
+        </if>
+
+        <if test="category > 0">
+            AND cv.SubjectCategoryID = #{category}
+        </if>
+
+        <if test="versionNumber > 0">
+            AND cv.VersionNumber = #{versionNumber}
+        </if>
+
+
+    </select>
+
+
+    <select id="sortForTeacherPersoanlCenterDashboard" resultType="com.coursemgnsystem.dtos.courseResults" parameterType="com.coursemgnsystem.dtos.courseHomePageRequest">
+        SELECT
+        cv.CourseVersionID AS id,
+        cv.CourseName,
+        cv.VersionNumber,
+        cv.TeacherName,
+
+        COUNT(DISTINCT CASE WHEN ucr.LikeStatus = 1 THEN ucr.UserID END) AS likeNumber,
+        COUNT(DISTINCT CASE WHEN ucr.CollectStatus = 1 THEN ucr.UserID END) AS collectNumber,
+        COUNT(DISTINCT CASE WHEN ucr.CommentStatus = 1 THEN ucr.UserID END) as commentNumber,
+        COUNT(DISTINCT CASE WHEN ucr.Viewed = 1 THEN ucr.UserID END) as viewNumber,
+        COUNT(DISTINCT CASE WHEN ucr.RateStatus = 1 THEN ucr.UserID END) AS rateNumber,
+        AVG(CASE WHEN ucr.RateStatus = 1 THEN ucr.RateScore END) AS rateScore
+
+
+        FROM courses_version cv
+        LEFT JOIN UserCourseRelationship ucr
+        ON cv.CourseVersionID = ucr.CourseVersionID
+
+        WHERE
+        cv.Published_Status = 'PUBLISHED'
+        AND cv.IsDeleted = 0
+
+        <if test="searchName != null and searchName != ''">
+            AND cv.CourseName LIKE CONCAT('%', #{searchName}, '%')
+        </if>
+
+        <if test="category > 0">
+            AND cv.SubjectCategoryID = #{category}
+        </if>
+
+        <if test="versionNumber > 0">
+            AND cv.VersionNumber = #{versionNumber}
+        </if>
+
+        GROUP BY cv.CourseVersionID
+
+        <choose>
+            <when test="sortCode == 'HIGHEST_SCORE'">
+                ORDER BY rateScore DESC
+            </when>
+            <when test="sortCode == 'LIKE_MOST'">
+                ORDER BY likeNumber DESC
+            </when>
+            <when test="sortCode == 'MOST_COLLECTED'">
+                ORDER BY collectNumber DESC
+            </when>
+            <when test="sortCode == 'MOST_POPULAR'">
+                ORDER BY (
+                0.4 * COALESCE(AVG(CASE WHEN ucr.RateStatus = 1 THEN ucr.RateScore END), 3.5) +
+                0.3 * (
+                COUNT(DISTINCT CASE WHEN ucr.LikeStatus = 1 THEN ucr.UserID END) +
+                COUNT(DISTINCT CASE WHEN ucr.CollectStatus = 1 THEN ucr.UserID END) +
+                COUNT(DISTINCT CASE WHEN ucr.CommentStatus = 1 THEN ucr.UserID END) * 2
+                ) +
+                0.3 * LOG(1 + COALESCE(COUNT(DISTINCT CASE WHEN ucr.Viewed = 1 THEN ucr.UserID END), 0))
+                ) DESC
+            </when>
+            <when test="sortCode == 'NEWEST'">
+                ORDER BY cv.LastUpdated DESC
+            </when>
+
+        </choose>
+
+        LIMIT #{pagesize} OFFSET #{offset}
+
+    </select>
+
+</mapper>
+
+

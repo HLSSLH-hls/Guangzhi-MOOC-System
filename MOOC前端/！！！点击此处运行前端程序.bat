@@ -1,0 +1,3 @@
+@echo off
+echo 正在启动 MOOC 前端系统...
+npm run serve 

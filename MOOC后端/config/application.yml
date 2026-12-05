@@ -1,0 +1,36 @@
+server:
+  port: 8081
+  tomcat:
+    allow-uri-encoded-slash: true
+
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: root
+    password: 123456
+    url: jdbc:mysql://localhost:3306/coursemag
+  main:
+    allow-circular-references: true
+
+
+
+
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 500MB
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.coursemgnsystem.entity
+#  configuration:
+#     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+pagehelper:
+  helperDialect: mysql
+  reasonable: true
+  support-methods-arguments: true
+  params: count=countSql
+
+custom:
+  file-path: file:./fileResources/

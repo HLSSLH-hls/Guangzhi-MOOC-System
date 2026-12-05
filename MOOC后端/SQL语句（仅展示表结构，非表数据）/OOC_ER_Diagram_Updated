@@ -1,0 +1,26 @@
+digraph {
+	Users [label="Users
+(user_id, name, email, role)" shape=record]
+	Courses [label="Courses
+(course_id, title, description, category_id)" shape=record]
+	Resources [label="Resources
+(resource_id, course_id, type, path)" shape=record]
+	Assessments [label="Assessments
+(assessment_id, course_id, type, deadline)" shape=record]
+	UserCourses [label="UserCourses
+(user_id, course_id, progress)" shape=record]
+	UserGrades [label="UserGrades
+(user_id, assessment_id, grade)" shape=record]
+	CourseResourcesMapping [label="CourseResourcesMapping
+(course_id, resource_id)" shape=record]
+	CourseAssessmentsMapping [label="CourseAssessmentsMapping
+(course_id, assessment_id)" shape=record]
+	Users -> UserCourses [label="1:N"]
+	Courses -> UserCourses [label="1:N"]
+	Assessments -> UserGrades [label="1:N"]
+	Users -> UserGrades [label="1:N"]
+	Courses -> CourseResourcesMapping [label="1:N"]
+	Resources -> CourseResourcesMapping [label="1:N"]
+	Courses -> CourseAssessmentsMapping [label="1:N"]
+	Assessments -> CourseAssessmentsMapping [label="1:N"]
+}

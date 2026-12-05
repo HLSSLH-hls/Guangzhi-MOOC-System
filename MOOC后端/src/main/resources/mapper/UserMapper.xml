@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.coursemgnsystem.dao.UserDao">
+
+    <resultMap id="userResultMap" type="com.coursemgnsystem.entity.User">
+        <id column="id" property="id" />
+        <result column="Username" property="username" />
+        <result column="Password" property="password" />
+        <result column="User_info" property="user_info" />
+        <result column="UserType" property="usercategory" />
+        <result column="IsActive" property="is_active" />
+        <result column="DeletedAt" property="delete_time" />
+        <result column="CreatedAt" property="create_time" />
+        <result column="contact_info" property="contact_info" />
+    </resultMap>
+
+    <select id="findBySelective" parameterType="java.util.Map" resultMap="userResultMap">
+        SELECT * FROM users
+        WHERE 1=1
+        <if test="params.id != null">
+            AND id = #{params.id}
+        </if>
+        <if test="params.userName != null">
+            <choose>
+                <when test="params.username_exactMatch">
+                    AND Username = #{params.userName}
+                </when>
+                <otherwise>
+                    AND Username LIKE CONCAT('%', #{params.userName}, '%')
+                </otherwise>
+            </choose>
+        </if>
+        <if test="params.userPassword != null">
+            AND Password = #{params.userPassword}
+        </if>
+        <if test="params.userRole != null">
+            AND UserType = #{params.userRole}
+        </if>
+        <if test="params.excludeAdmin != null and params.excludeAdmin">
+            AND UserType != 'Manager'
+        </if>
+        <if test="params.pageSize != null and params.offset != null">
+            LIMIT #{params.pageSize} OFFSET #{params.offset}
+        </if>
+    </select>
+
+    <select id="countBySelective" parameterType="java.util.Map" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM users
+        WHERE 1=1
+        <if test="params.id != null">
+            AND id = #{params.id}
+        </if>
+        <if test="params.userName != null">
+            <choose>
+                <when test="params.username_exactMatch">
+                    AND Username = #{params.userName}
+                </when>
+                <otherwise>
+                    AND Username LIKE CONCAT('%', #{params.userName}, '%')
+                </otherwise>
+            </choose>
+        </if>
+        <if test="params.userPassword != null">
+            AND Password = #{params.userPassword}
+        </if>
+        <if test="params.userRole != null">
+            AND UserType = #{params.userRole}
+        </if>
+        <if test="params.excludeAdmin != null and params.excludeAdmin">
+            AND UserType != 'Manager'
+        </if>
+        <if test="params.pageSize != null and params.offset != null">
+            LIMIT #{params.pageSize} OFFSET #{params.offset}
+        </if>
+    </select>
+
+    <insert id="insertUser" parameterType="com.coursemgnsystem.entity.User" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO users (
+            Username,
+            Password,
+            User_info,
+            UserType,
+            contact_info
+        ) VALUES (
+             #{username},
+             #{password},
+             #{user_info},
+             #{usercategory},
+             #{contact_info}
+         )
+    </insert>
+
+    <!-- 更新用户信息 -->
+    <update id="updateUserSelective" parameterType="com.coursemgnsystem.entity.User">
+        UPDATE users
+        <set>
+            <if test="username != null">Username = #{username},</if>
+            <if test="password != null">Password = #{password},</if>
+            <if test="user_info != null">User_info = #{user_info},</if>
+            <if test="contact_info != null">contact_info = #{contact_info},</if>
+            <if test="is_active != null">IsActive = #{is_active}</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除用户 -->
+    <delete id="deleteUserById" parameterType="int">
+        DELETE FROM users WHERE id = #{id}
+    </delete>
+
+</mapper>

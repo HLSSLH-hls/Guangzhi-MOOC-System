@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.coursemgnsystem.dao.CoursewareDao">
+
+    <!-- resultMap 映射 Courseware 实体 -->
+    <resultMap id="CoursewareResultMap" type="com.coursemgnsystem.entity.course.Courseware">
+        <id property="id" column="id" />
+        <result property="type" column="type" />
+        <result property="relatedEntityId" column="related_entity_id" />
+        <result property="title" column="title" />
+        <result property="description" column="description" />
+        <result property="content" column="content" />
+        <result property="fileId" column="file_id" />
+        <result property="fileSize" column="file_size" />
+        <result property="createdAt" column="created_at" />
+        <result property="updatedAt" column="updated_at" />
+    </resultMap>
+
+    <!-- 根据多个 ID 查询 courseware -->
+    <select id="selectByIds" parameterType="list" resultMap="CoursewareResultMap">
+        SELECT *
+        FROM courseware
+        WHERE id IN
+        <foreach item="id" collection="ids" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <insert id="insertSelectiveInMapper" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO courseware (type, title, description, content, file_id, file_size)
+        VALUES (#{type}, #{title}, #{description}, #{content}, #{fileId}, #{fileSize})
+    </insert>
+
+    <update id="updateSelectiveInMapper" parameterType = "Courseware">
+        UPDATE courseware
+        <set>
+            <if test="type != null"> type = #{type}, </if>
+            <if test="relatedEntityId != null"> related_entity_id = #{relatedEntityId}, </if>
+            <if test="title != null"> title = #{title}, </if>
+            <if test="description != null"> description = #{description}, </if>
+            <if test="content != null"> content = #{content}, </if>
+            file_id = #{fileId},file_size = #{fileSize},
+        </set>
+        WHERE id = #{id}
+
+    </update>
+
+</mapper>
